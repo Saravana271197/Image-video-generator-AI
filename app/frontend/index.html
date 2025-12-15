@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nagdi Beta - AI Image & Video Generation</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="/css/style.css" />
+
+  <style>
+    /* Additional inline styles */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .drag-over { border-color: #6366f1 !important; background: rgba(99, 102, 241, 0.1) !important; }
+    .btn-video { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+    .btn-video:hover { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
+    .generation-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    .generation-buttons .btn { flex: 1; min-width: 150px; }
+    
+    /* Local edits section */
+    #localEditsSection { margin-top: 20px; }
+    #localEditsControls { display: none; margin-top: 15px; }
+    .edit-control { margin-bottom: 15px; }
+    .edit-control label { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .flip-buttons { display: flex; gap: 10px; margin-top: 10px; }
+    .flip-buttons .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- ========================================
+         NAVIGATION
+    ======================================== -->
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">
+          <span class="material-icons">auto_awesome</span>
+          <h1>Nagdi Beta</h1>
+        </div>
+
+        <div class="nav-menu">
+          <button class="nav-item active" data-tab="generate" onclick="showTab('generate')">
+            <span class="material-icons">brush</span>
+            Generate
+          </button>
+          <button class="nav-item" data-tab="edit" onclick="showTab('edit')">
+            <span class="material-icons">auto_fix_high</span>
+            Edit
+          </button>
+          <button class="nav-item" data-tab="history" onclick="showTab('history')">
+            <span class="material-icons">history</span>
+            History
+          </button>
+        </div>
+
+        <div class="nav-actions">
+          <div class="credits-badge">
+            <span class="material-icons">stars</span>
+            <span>∞ Credits</span>
+          </div>
+          <div class="user-menu" onclick="toggleUserMenu()">
+            <span class="material-icons">account_circle</span>
+            <span id="usernameDisplay">Guest</span>
+            <span class="material-icons">expand_more</span>
+          </div>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="dropdown-item" onclick="showProfile()">
+              <span class="material-icons">person</span>
+              <span>Profile</span>
+            </div>
+            <div class="dropdown-item" onclick="logout()">
+              <span class="material-icons">logout</span>
+              <span>Logout</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ========================================
+         MAIN CONTENT
+    ======================================== -->
+    <main class="main-content">
+
+      <!-- ========================================
+           GENERATE TAB (Text-to-Image)
+      ======================================== -->
+      <div id="generateTab" class="tab-content active">
+        <div class="content-grid">
+          
+          <!-- Left Panel - Controls -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <span class="material-icons">brush</span>
+                Text to Image
+              </h2>
+            </div>
+            <div class="panel-body">
+              
+              <!-- Prompt Input -->
+              <div class="form-section">
+                <label class="form-label">
+                  <span class="material-icons">edit</span>
+                  Describe your image
+                </label>
+                <textarea 
+                  id="generatePrompt" 
+                  class="textarea-input" 
+                  rows="4" 
+                  placeholder="A beautiful sunset over mountains, digital art style, vibrant colors..."
+                ></textarea>
+                
+                <div class="prompt-suggestions">
+                  <span class="chip" onclick="setPrompt('A futuristic city at night with neon lights')">🌃 Futuristic City</span>
+                  <span class="chip" onclick="setPrompt('A magical forest with glowing mushrooms')">🍄 Magic Forest</span>
+                  <span class="chip" onclick="setPrompt('An astronaut riding a horse on Mars')">🚀 Space Adventure</span>
+                  <span class="chip" onclick="setPrompt('A steampunk robot in Victorian era')">🤖 Steampunk</span>
+                </div>
+              </div>
+
+              <!-- Dimensions -->
+              <div class="form-section">
+                <label class="form-label">
+                  <span class="material-icons">aspect_ratio</span>
+                  Dimensions
+                </label>
+                <div class="dimension-grid">
+                  <div class="input-group">
+                    <label>Width</label>
+                    <input type="number" id="genWidth" value="1024" min="512" max="2048" step="64">
+                    <span class="unit">px</span>
+                  </div>
+                  <div class="input-group">
+                    <label>Height</label>
+                    <input type="number" id="genHeight" value="1024" min="512" max="2048" step="64">
+                    <span class="unit">px</span>
+                  </div>
+                </div>
+                <div class="preset-buttons">
+                  <button class="preset-btn" onclick="setDimensions(1024, 1024)">1:1</button>
+                  <button class="preset-btn" onclick="setDimensions(1152, 896)">4:3</button>
+                  <button class="preset-btn" onclick="setDimensions(1216, 832)">3:2</button>
+                  <button class="preset-btn" onclick="setDimensions(1344, 768)">16:9</button>
+                  <button class="preset-btn" onclick="setDimensions(768, 1344)">9:16</button>
+                </div>
+              </div>
+
+              <!-- Steps Slider -->
+              <div class="form-section">
+                <label class="form-label">
+                  <span class="material-icons">tune</span>
+                  Quality Steps: <span id="stepsValue">30</span>
+                </label>
+                <input type="range" class="slider" id="genSteps" min="10" max="50" value="30" oninput="updateStepsValue(this.value)">
+                <div class="slider-labels">
+                  <span>Fast</span>
+                  <span>Quality</span>
+                </div>
+              </div>
+
+              <!-- Generate Button -->
+              <button class="btn btn-primary btn-large btn-generate" onclick="generateImage()">
+                <span class="material-icons">auto_awesome</span>
+                Generate Image
+              </button>
+
+            </div>
+          </div>
+
+          <!-- Right Panel - Preview -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <span class="material-icons">image</span>
+                Preview
+              </h2>
+            </div>
+            <div class="panel-body">
+              <div class="preview-container" id="generatePreview">
+                <div class="empty-state">
+                  <span class="material-icons">image_search</span>
+                  <h3>No image generated yet</h3>
+                  <p>Enter a prompt and click Generate to create an image</p>
+                </div>
+              </div>
+              <div class="preview-actions">
+                <button class="btn btn-secondary" onclick="downloadImage()" disabled id="downloadGenBtn">
+                  <span class="material-icons">download</span>
+                  Download
+                </button>
+                <button class="btn btn-secondary" onclick="shareImage()" disabled id="shareGenBtn">
+                  <span class="material-icons">share</span>
+                  Share
+                </button>
+                <button class="btn btn-secondary" onclick="regenerate()" disabled id="regenerateBtn">
+                  <span class="material-icons">refresh</span>
+                  Regenerate
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================
+           EDIT TAB (Image-to-Image & Image-to-Video)
+      ======================================== -->
+      <div id="editTab" class="tab-content">
+        <div class="content-grid">
+          
+          <!-- Left Panel - Upload & Controls -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <span class="material-icons">auto_fix_high</span>
+                Transform Image
+              </h2>
+            </div>
+            <div class="panel-body">
+              
+              <!-- Upload Section -->
+              <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                  <input type="file" id="uploadInput" accept="image/jpeg,image/png,image/webp" hidden>
+                  <div class="upload-content">
+                    <span class="material-icons">cloud_upload</span>
+                    <h3>Drop your image here</h3>
+                    <p>or click to browse</p>
+                    <small>Supports: JPG, PNG, WebP (Max 10MB)</small>
+                  </div>
+                </div>
+                
+                <!-- Uploaded Preview -->
+                <div class="uploaded-preview" id="uploadedPreview" style="display: none;">
+                  <img id="uploadedImage" src="" alt="Uploaded image">
+                  <button class="remove-btn" onclick="removeUploadedImage()">
+                    <span class="material-icons">close</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Local Edits Section -->
+              <div id="localEditsSection" style="display: none;">
+                <div class="form-section">
+                  <label class="form-label">
+                    <input type="checkbox" id="enableLocalEdits">
+                    <span style="margin-left: 8px;">Enable Local Adjustments</span>
+                  </label>
+                </div>
+                
+                <div id="localEditsControls">
+                  <!-- Brightness -->
+                  <div class="edit-control">
+                    <label>
+                      <span>Brightness</span>
+                      <span id="brightnessVal">100</span>%
+                    </label>
+                    <input type="range" class="slider" id="brightness" min="0" max="200" value="100">
+                  </div>
+                  
+                  <!-- Contrast -->
+                  <div class="edit-control">
+                    <label>
+                      <span>Contrast</span>
+                      <span id="contrastVal">100</span>%
+                    </label>
+                    <input type="range" class="slider" id="contrast" min="0" max="200" value="100">
+                  </div>
+                  
+                  <!-- Saturation -->
+                  <div class="edit-control">
+                    <label>
+                      <span>Saturation</span>
+                      <span id="saturationVal">100</span>%
+                    </label>
+                    <input type="range" class="slider" id="saturation" min="0" max="200" value="100">
+                  </div>
+                  
+                  <!-- Blur -->
+                  <div class="edit-control">
+                    <label>
+                      <span>Blur</span>
+                      <span id="blurVal">0</span>px
+                    </label>
+                    <input type="range" class="slider" id="blur" min="0" max="20" value="0">
+                  </div>
+                  
+                  <!-- Rotate -->
+                  <div class="edit-control">
+                    <label>
+                      <span>Rotate</span>
+                      <span id="rotateVal">0</span>°
+                    </label>
+                    <input type="range" class="slider" id="rotate" min="-180" max="180" value="0">
+                  </div>
+                  
+                  <!-- Flip Buttons -->
+                  <div class="flip-buttons">
+                    <button class="btn btn-secondary" onclick="flipHorizontal()">
+                      <span class="material-icons">flip</span> Flip H
+                    </button>
+                    <button class="btn btn-secondary" onclick="flipVertical()">
+                      <span class="material-icons">flip</span> Flip V
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetLocalEdits()">
+                      <span class="material-icons">restart_alt</span> Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Edit Prompt -->
+              <div class="form-section">
+                <label class="form-label">
+                  <span class="material-icons">edit</span>
+                  Transformation Prompt
+                </label>
+                <textarea 
+                  id="editPrompt" 
+                  class="textarea-input" 
+                  rows="3" 
+                  placeholder="Describe how you want to transform the image... e.g., 'Make it look like a watercolor painting'"
+                ></textarea>
+              </div>
+
+              <!-- Generation Buttons -->
+              <div class="generation-buttons">
+                <button class="btn btn-primary btn-large" id="editButton" onclick="editImage()" disabled>
+                  <span class="material-icons">auto_fix_high</span>
+                  Transform Image
+                </button>
+                <button class="btn btn-video btn-large" id="videoButton" onclick="generateVideo()" disabled>
+                  <span class="material-icons">videocam</span>
+                  Generate Video
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Right Panel - Result Preview -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <span class="material-icons">compare</span>
+                Result
+              </h2>
+              <div class="toggle-view">
+                <button class="toggle-btn active">Single</button>
+                <button class="toggle-btn">Compare</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="preview-container" id="editPreview">
+                <div class="empty-state">
+                  <span class="material-icons">compare_arrows</span>
+                  <h3>Upload an image to get started</h3>
+                  <p>Transform images with AI or generate videos</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================
+           HISTORY TAB
+      ======================================== -->
+      <div id="historyTab" class="tab-content">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>
+              <span class="material-icons">history</span>
+              Generation History
+            </h2>
+            <button class="btn btn-secondary" onclick="refreshHistory()">
+              <span class="material-icons">refresh</span>
+              Refresh
+            </button>
+          </div>
+          <div class="panel-body">
+            <div class="history-grid" id="historyGrid">
+              <div class="empty-state" style="grid-column: 1 / -1; padding: 60px 20px;">
+                <span class="material-icons">folder_open</span>
+                <h3>No history yet</h3>
+                <p>Your generated images and videos will appear here</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ========================================
+         LOADING OVERLAY
+    ======================================== -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-content">
+        <div class="spinner-large"></div>
+        <h3 id="loadingTitle">Processing...</h3>
+        <p id="loadingMessage">Please wait while we work our magic</p>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================
+         TOAST CONTAINER
+    ======================================== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <!-- ========================================
+       SCRIPTS - Order matters!
+  ======================================== -->
+  <script src="/js/config.js"></script>
+  <script src="/js/app.js"></script>
+
+</body>
+</html>
